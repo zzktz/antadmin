@@ -64,7 +64,7 @@ class PermissionRepository extends Model
             $parentPermissionsIds = self::getParentPermissionsIds();
         } else {
             $roleIds              = RoleRepository::getRolesIdsByAccountId($accountId);
-            $parentPermissionsIds = self::getParentPermissionsByRoleIds($roleIds);
+            $parentPermissionsIds = self::getParentPermissionsIdsByRoleIds($roleIds);
         }
         return $parentPermissionsIds ?? [];
     }
