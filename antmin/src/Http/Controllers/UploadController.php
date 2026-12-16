@@ -18,8 +18,8 @@ class UploadController extends BaseController
      * 允许的文件类型配置
      */
     const ALLOWED_EXTENSIONS = [
-        'image' => ['jpg', 'jpeg', 'png', 'gif', 'svg'],
-        'file'  => ['xlsx', 'xls', 'docx', 'doc', 'csv', 'pdf', 'jpg', 'jpeg', 'png', 'gif', 'svg'],
+        'image' => ['jpg', 'jpeg', 'png', 'gif'],
+        'file'  => ['xlsx', 'xls', 'docx', 'doc', 'csv', 'pdf', 'jpg', 'jpeg', 'png', 'gif'],
         'video' => ['mp4', 'avi', 'mov', 'wmv', 'flv']
     ];
 
@@ -88,6 +88,25 @@ class UploadController extends BaseController
      * @param string $fileKey
      * @return mixed
      */
+    private function validateUploadedFile($file, string $fileType, string $extension): void
+    {
+        $dangerousMimes = ['application/x-php', 'text/x-php', 'text/html', 'application/xhtml+xml', 'application/javascript', 'text/javascript'];
+        $mime = (string) $file->getMimeType();
+        if (in_array($mime, $dangerousMimes, true)) {
+            throw new Exception('禁止上传可执行脚本');
+        }
+        $realPath = $file->getRealPath();
+        if ($fileType === 'image') {
+            $image = $realPath ? @getimagesize($realPath) : false;
+            $imageMimes = ['image/jpeg' => ['jpg', 'jpeg'], 'image/png' => ['png'], 'image/gif' => ['gif']];
+            if ($image === false || !isset($imageMimes[$mime]) || !in_array($extension, $imageMimes[$mime], true)) {
+                throw new Exception('图片内容与扩展名不匹配');
+            }
+        } elseif ($fileType === 'video' && strpos($mime, 'video/') !== 0 && strpos($mime, 'audio/') !== 0) {
+            throw new Exception('视频内容无效');
+        }
+    }
+
     private function handleFileUpload(Request $request, string $fileType, string $fileKey)
     {
         # 验证文件存在性
@@ -115,13 +134,14 @@ class UploadController extends BaseController
                 return Base::errJson("超过最大允许上传大小 {$maxSize}MB");
             }
 
-            #  验证文件类型
+            # 验证文件类型和真实内容
             $allowedExtensions = self::ALLOWED_EXTENSIONS[$fileType] ?? [];
-            if (!in_array($extension, $allowedExtensions)) {
+            if (!preg_match('/^[a-z0-9]{1,10}$/', $extension) || !in_array($extension, $allowedExtensions, true)) {
                 return Base::errJson("不支持的文件格式: {$extension}");
             }
+            $this->validateUploadedFile($file, $fileType, $extension);
 
-            #  生成存储路径和文件名
+            # 生成存储路径和文件名
             $savePath = "/upload/{$fileType}/" . date('Ymd');
             $uuid     = uuid();
             $fileName = $uuid . '.' . $extension;
@@ -225,9 +245,18 @@ class UploadController extends BaseController
 
         try {
             $file         = $request->file('upfile');
+            if (!$file->isValid()) {
+                return response()->json(['state' => 'ERROR', 'msg' => '文件无效']);
+            }
             $date         = date('Ymd');
-            $extension    = $file->getClientOriginalExtension();
+            $extension    = strtolower((string) $file->getClientOriginalExtension());
             $originalName = $file->getClientOriginalName();
+            $fileSize     = (int) $file->getSize();
+            $allowed      = array_merge(self::ALLOWED_EXTENSIONS['file'], ['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', 'mp3', 'wav', 'mid', 'rar', 'zip', 'tar', 'gz', '7z', 'bz2', 'cab', 'iso', 'ppt', 'pptx', 'md', 'xml']);
+            if ($fileSize <= 0 || $fileSize > 52428800 || !preg_match('/^[a-z0-9]{1,10}$/', $extension) || !in_array($extension, $allowed, true)) {
+                return response()->json(['state' => 'ERROR', 'msg' => '文件类型或大小不符合要求']);
+            }
+            $this->validateUploadedFile($file, in_array($extension, ['jpg', 'jpeg', 'png', 'gif'], true) ? 'image' : 'file', $extension);
             $fileName     = uuid() . '.' . $extension;
             $path         = "upload/file/{$date}";
 
