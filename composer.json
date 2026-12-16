@@ -16,7 +16,7 @@
     "files": [
     ],
     "psr-4": {
-      "Antmin\\": "antmin/src/"
+      "Antmin\\": "src/"
     }
   },
   "autoload-dev": {
