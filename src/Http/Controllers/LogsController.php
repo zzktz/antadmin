@@ -37,9 +37,39 @@ class LogsController extends BaseController
     {
         $type    = Base::getValue($request, 'type', '', 'required|max:50');
         $path    = self::getLogPathByType($type);
-        $string  = Storage::disk('storage')->get($path);
-        $content = nl2br($string);
+        $disk    = Storage::disk('storage');
+        if (!$disk->exists($path)) {
+            return Base::sucJson('成功', ['content' => '']);
+        }
+
+        // 日志可能持续增长，只读取末尾 2 MB，避免把整个日志载入内存导致 500。
+        $content = self::readTail($disk->path($path), 2 * 1024 * 1024);
+        $content = nl2br(htmlspecialchars($content, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
         return Base::sucJson('成功', ['content' => $content]);
+    }
+
+    /**
+     * 读取文件末尾的有限内容，避免大日志占满 PHP 内存。
+     */
+    private static function readTail(string $file, int $maxBytes): string
+    {
+        $handle = @fopen($file, 'rb');
+        if ($handle === false) {
+            return '';
+        }
+        try {
+            $size = fstat($handle)['size'] ?? 0;
+            $start = max(0, $size - $maxBytes);
+            if (fseek($handle, $start) !== 0) {
+                return '';
+            }
+            if ($start > 0) {
+                fgets($handle);
+            }
+            return stream_get_contents($handle) ?: '';
+        } finally {
+            fclose($handle);
+        }
     }
 
     /**
