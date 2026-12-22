@@ -35,7 +35,9 @@ class Middleware
         $path            = $request->path();
         $method          = self::getMethodName($path);
         $token           = $request->header('Access-Token');
-        $request['page'] = $request['pageNo'] ?? 1;
+        $pageNo           = max(1, (int) $request->input('pageNo', $request->input('page', 1)));
+        $request['pageNo'] = $pageNo;
+        $request['page']   = $pageNo;
 
         $ip       = $request->ip() ?: 'unknown';
         $limitKey = 'middleware_ip_' . md5($ip);
