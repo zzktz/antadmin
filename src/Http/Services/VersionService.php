@@ -147,22 +147,13 @@ class VersionService
      * @param string $curVersion
      * @return array
      */
-    public static function getLatestVersion(string $curVersion): array
+    public static function getLatestVersion(string $curVersion, int $page = 1, int $pageSize = 20): array
     {
         $projectId = self::getProjectId();
         if (!Base::isVersionFormat($curVersion)) {
             throw new CommonException('版本号格式不正确');
         }
-        $rest              = VersionThird::getLatestVersion($projectId, $curVersion);
-        $res['title']      = $rest['title'];
-        $res['type']       = $rest['type'];
-        $res['flag']       = $rest['flag'];
-        $res['version_no'] = $rest['version_no'];
-        $res['version_at'] = $rest['version_at'];
-        $res['content']    = $rest['content'];
-        $res['zipUrl']     = $rest['zipUrl'];
-        $res['is_submit']  = $rest['is_submit'];
-        return $res;
+        return VersionThird::getLatestVersion($projectId, $curVersion, $page, $pageSize);
     }
 
 

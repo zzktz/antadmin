@@ -21,12 +21,14 @@ class VersionThird
      * @param string $curVersion
      * @return array
      */
-    public static function getLatestVersion(string $projectId, string $curVersion): array
+    public static function getLatestVersion(string $projectId, string $curVersion, int $page = 1, int $pageSize = 20): array
     {
         $appUrl = self::$apiUrl . 'getVersionInfo';
 
         $params['projectId']  = $projectId;
         $params['curVersion'] = $curVersion;
+        $params['page']       = max(1, $page);
+        $params['pageSize']   = min(100, max(1, $pageSize));
 
         $resStr = self::reqestUrl('POST', $appUrl, $params);
         $resArr = json_decode($resStr, true);

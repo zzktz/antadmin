@@ -54,7 +54,9 @@ class VersionController extends BaseController
         $curVersionNo = $curVersionNo ?? '';
         $method       = $request->method();
         if ($method == 'GET') {
-            $res = VersionService::getLatestVersion($curVersionNo);
+            $page     = max(1, (int) $request->input('page', 1));
+            $pageSize = min(100, max(1, (int) $request->input('pageSize', 20)));
+            $res      = VersionService::getLatestVersion($curVersionNo, $page, $pageSize);
             return Base::sucJson('成功', $res);
         }
         VersionService::updateVersion($curVersionNo);
